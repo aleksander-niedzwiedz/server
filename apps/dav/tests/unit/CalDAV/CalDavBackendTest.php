@@ -851,6 +851,22 @@ EOD;
 
 	}
 
+	public function testCalendarSynchronizationAfterRestore(): void {
+		$calendarId = $this->createTestCalendar();
+		$event = file_get_contents(__DIR__ . '/../test_fixtures/example-event.ics');
+		$this->backend->createCalendarObject($calendarId, 'event.ics', $event);
+		$syncToken = $this->backend->getChangesForCalendar($calendarId, null, 1)['syncToken'];
+
+		$this->backend->deleteCalendarObject($calendarId, 'event.ics');
+		$trashedObject = $this->backend->getCalendarObject($calendarId, 'event-deleted.ics');
+		$this->backend->restoreCalendarObject($trashedObject);
+
+		$changes = $this->backend->getChangesForCalendar($calendarId, $syncToken, 1);
+		self::assertSame(['event.ics'], $changes['added']);
+		self::assertSame([], $changes['modified']);
+		self::assertSame([], $changes['deleted']);
+	}
+
 	public function testPublications(): void {
 		$this->dispatcher->expects(self::atLeastOnce())
 			->method('dispatchTyped');
